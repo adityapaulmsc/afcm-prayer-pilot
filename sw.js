@@ -1,7 +1,7 @@
 // Keep the same cache namespace as the original pilot so upgrades clear it.
 const scope = self.registration.scope
 const prefix = 'afcm-prayer-shell:' + encodeURIComponent(scope) + ':'
-const version = '4'
+const version = '5'
 const name = prefix + 'web-' + version
 const files = {
   './': /^text\/html$/i,

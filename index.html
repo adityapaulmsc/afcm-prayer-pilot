@@ -4,23 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#070F1E">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Anointing Fire">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://qfjhkgjscxjademgaaqr.supabase.co; script-src 'self'; worker-src 'self'; img-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://qfjhkgjscxjademgaaqr.supabase.co; script-src 'self' 'sha256-3SL4+LysdMAJNf1KhmjTlzEFMtFnQO3uNyT7lOuo2Rk='; worker-src 'self'; frame-src https://form.jotform.com https://anointingfire.org https://anointingfirecatholicyouthministry.breezechms.com https://na4.documents.adobe.com; img-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>// Match the reader's first frame, including a saved manual override.
+;(() => {
+  let mode='system'
+  try {
+    const saved=JSON.parse(localStorage.getItem('afcm.mobile.afcm.reader.preferences.v1'))
+    if(Array.isArray(saved?.packed)&&Array.isArray(saved?.days)){
+      if(saved.appearance==='light'||saved.appearance==='dark')mode=saved.appearance
+      document.documentElement.classList.toggle('still',saved.still===true)
+    }
+  } catch {}
+  const ivory=mode==='light'||(mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)')?.matches===false)
+  document.documentElement.classList.toggle('ivory',ivory)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',ivory?'#FAF6EC':'#070F1E')
+})()</script>
 <title>Anointing Fire · AFCM Youth</title>
 <meta name="description" content="Pray with AFCM Youth. Read Daily Bread, find a prayer, bring an intention to the Prayer Wall and prepare for your next retreat.">
-<link rel="manifest" href="./manifest.webmanifest?v=4">
-<link rel="icon" href="./icon.svg?v=4" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon-180.png?v=4">
+<link rel="manifest" href="./manifest.webmanifest?v=5">
+<link rel="icon" href="./icon.svg?v=5" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png?v=5">
 <link rel="preload" href="./Ionicons.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./procession.webp" as="image">
-<link rel="stylesheet" href="./style.css?v=4">
-<script defer src="./app.js?v=4"></script>
+<link rel="stylesheet" href="./style.css?v=5">
+<script defer src="./app.js?v=5"></script>
 </head>
 <body>
-<main id="app"><div class="boot"><img src="./icon-180.png?v=4" alt="" width="74" height="74"><h1>Anointing Fire</h1><p>Opening the prayer library…</p><noscript>Enable JavaScript to open the app.</noscript><p><a href="https://anointingfire.org/prayer">Open prayers on the website</a></p></div></main>
+<main id="app"><div class="boot"><img src="./icon-180.png?v=5" alt="" width="74" height="74"><h1>Anointing Fire</h1><p>Opening the prayer library…</p><noscript>Enable JavaScript to open the app.</noscript><p><a href="https://anointingfire.org/prayer">Open prayers on the website</a></p></div></main>
 <div id="layers"></div>
 </body></html>
