@@ -1,7 +1,7 @@
 // Keep the same cache namespace as the original pilot so upgrades clear it.
 const scope = self.registration.scope
 const prefix = 'afcm-prayer-shell:' + encodeURIComponent(scope) + ':'
-const version = '3'
+const version = '4'
 const name = prefix + 'web-' + version
 const files = {
   './': /^text\/html$/i,
@@ -19,32 +19,46 @@ const files = {
 }
 const href = path => new URL(path, scope).href
 const suffix = '?v=' + encodeURIComponent(version)
+const essential = new Set(['./', 'app.js', 'style.css', 'Ionicons.ttf'])
+const currentURL = path => href(path) + suffix
 const urls = new Map()
 for (const path of Object.keys(files)) {
   urls.set(href(path), path)
-  urls.set(href(path) + suffix, path)
+  urls.set(currentURL(path), path)
 }
 urls.set(href('index.html'), './')
-urls.set(href('index.html') + suffix, './')
+urls.set(currentURL('index.html'), './')
+// An older home-screen shortcut must still open after the next upgrade.
+// Never intercept a newer revision or a URL with additional query parameters.
+for (let n = 1; n < Math.min(1000, Number(version)); n++) {
+  urls.set(href('./') + '?v=' + n, './')
+  urls.set(href('index.html') + '?v=' + n, './')
+}
 
-async function getFile(path, url, signal) {
-  const response = await fetch(url, {
-    cache: 'reload', credentials: 'omit', redirect: 'error', mode: 'same-origin', referrerPolicy: 'no-referrer', signal
-  })
-  const type = (response.headers.get('content-type') || '').split(';')[0].trim()
-  if (response.status !== 200 || !files[path].test(type)) throw Error('Unavailable app resource')
-  return response
+async function getFile(path) {
+  const control = new AbortController()
+  const timer = setTimeout(() => control.abort(), essential.has(path) ? 20000 : 6000)
+  try {
+    const response = await fetch(currentURL(path), {
+      cache: 'reload', credentials: 'omit', redirect: 'error', mode: 'same-origin', referrerPolicy: 'no-referrer', signal: control.signal
+    })
+    const type = (response.headers.get('content-type') || '').split(';')[0].trim()
+    if (response.status !== 200 || !files[path].test(type)) throw Error('Unavailable app resource')
+    if (path === './') {
+      const page = await response.clone().text()
+      if (!page.includes('app.js' + suffix + '"') || !page.includes('style.css' + suffix + '"')) throw Error('Incomplete app release')
+    }
+    return response
+  } finally { clearTimeout(timer) }
 }
 
 self.addEventListener('install', event => event.waitUntil((async () => {
-  // A bad deploy (e.g. HTML served as JavaScript) must not replace the working shell.
-  const pages = await Promise.all(Object.keys(files).map(async path => {
-    const url = href(path)
-    const versioned = path === './' || path === 'app.js' || path === 'style.css'
-    return [url, await getFile(path, versioned ? url + suffix : url)]
-  }))
+  // Only activate a complete reader. Missing nonessential images can heal later.
   const cache = await caches.open(name)
-  await Promise.all(pages.map(([url, response]) => cache.put(url, response)))
+  await Promise.all(Object.keys(files).map(async path => {
+    try { await cache.put(href(path), await getFile(path)) }
+    catch(error) { if (essential.has(path)) throw error }
+  }))
   await self.skipWaiting()
 })()))
 
@@ -61,17 +75,17 @@ self.addEventListener('fetch', event => {
   // Strict URL allow-list. API traffic, admin pages and auth queries never enter this cache.
   if (!path || (path === './' && req.mode !== 'navigate')) return
   event.respondWith((async () => {
-    // Refresh the document on every connected visit. New asset versions bypass an older worker.
-    if (path === './') {
-      const control = new AbortController()
-      const timer = setTimeout(() => control.abort(), 4500)
-      try { return await getFile(path, req.url, control.signal) } catch {} finally { clearTimeout(timer) }
-    }
-    const hit = await caches.match(href(path), {cacheName: name})
-    if (hit) return hit
-    if (path !== './') {
-      try { return await getFile(path, req.url) } catch {}
-    }
+    // Render immediately, even on a stalled connection. New releases swap in
+    // through service-worker updates, with HTML, CSS and JS pinned together.
+    try {
+      const hit = await caches.match(href(path), {cacheName: name})
+      if (hit) return hit
+    } catch {}
+    try {
+      const response = await getFile(path)
+      try { await (await caches.open(name)).put(href(path), response.clone()) } catch {}
+      return response
+    } catch {}
     return new Response('Unavailable offline. Reconnect and reload.', {
       status: 503, headers: {'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store'}
     })
